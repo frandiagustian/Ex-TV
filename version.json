@@ -1,6 +1,6 @@
 {
-  "versionCode": 2,
-  "versionName": "1.0.1",
-  "apkUrl": "https://github.com/frandiagustian/Ex-TV/releases/download/v1.0.1/app-release.apk",
-  "changelog": "Menghapus tombol + Tambah Saluran dan Import M3U dari tampilan utama."
+  "versionCode": 3,
+  "versionName": "1.0.2",
+  "apkUrl": "https://github.com/frandiagustian/Ex-TV/releases/download/v1.0.2/Ex-TV-v1.0.2.apk",
+  "changelog": "Tombol Cek Update sekarang langsung memeriksa pembaruan tanpa kolom input URL."
 }

@@ -93,7 +93,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupButtons() {
-        btnCheckUpdate.setOnClickListener { showUpdateConfigDialog() }
+        btnCheckUpdate.setOnClickListener {
+            AppUpdater.checkForUpdate(this, AppUpdater.DEFAULT_UPDATE_URL, silentIfUpToDate = false)
+        }
     }
 
     private fun showUpdateConfigDialog() {
