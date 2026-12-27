@@ -57,11 +57,19 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="by Frandi Agustian  •  Edit : Tahan OK"
+                android:text="by Frandi Agustian"
                 android:textColor="@color/tv_text_secondary"
                 android:textSize="13sp"
                 android:textStyle="italic" />
         </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="16dp"
+            android:text="Edit : Tahan OK"
+            android:textColor="@color/tv_text_secondary"
+            android:textSize="13sp" />
 
         <LinearLayout
             android:layout_width="wrap_content"
