@@ -1,6 +1,6 @@
 {
-  "versionCode": 7,
-  "versionName": "1.0.6",
-  "apkUrl": "https://github.com/frandiagustian/Ex-TV/releases/download/v1.0.6/Ex-TV-v1.0.6.apk",
-  "changelog": "Sinkronisasi saluran langsung dari NAS (extv.kantai.web.id) dengan cache lokal saat offline, dropdown kategori, dan perbaikan tampilan."
+  "versionCode": 9,
+  "versionName": "1.0.8",
+  "apkUrl": "https://github.com/frandiagustian/Ex-TV/releases/download/v1.0.8/Ex-TV-v1.0.8.apk",
+  "changelog": "Logo & banner baru Ex-TV, cache logo permanen, kategori Favorit di atas, pemantauan pengguna aktif, perbaikan fokus & nomor saluran ber-outline hitam."
 }

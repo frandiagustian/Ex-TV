@@ -123,8 +123,13 @@ class ChannelRepository(private val context: Context) {
     @Synchronized
     fun importChannels(incoming: List<Channel>, replaceAll: Boolean = false): Int {
         if (replaceAll) {
-            saveAll(incoming)
-            return incoming.size
+            val seen = HashSet<String>()
+            val deduped = incoming.filter { ch ->
+                val url = ch.streamUrl.trim()
+                url.isNotBlank() && seen.add(url)
+            }
+            saveAll(deduped)
+            return deduped.size
         }
         val current = getAll().toMutableList()
         val existingUrls = current.map { it.streamUrl.trim() }.toHashSet()
@@ -166,5 +171,60 @@ class ChannelRepository(private val context: Context) {
 
     fun setLastChannelVersionCode(versionCode: Long) {
         prefs.edit().putLong("last_channel_version_code", versionCode).apply()
+    }
+
+    fun getOrCreateDeviceId(): String {
+        val existing = prefs.getString("device_uuid", null)
+        if (!existing.isNullOrBlank()) return existing
+        val created = UUID.randomUUID().toString()
+        prefs.edit().putString("device_uuid", created).apply()
+        return created
+    }
+
+    fun sendHeartbeat(channelName: String) {
+        val deviceId = getOrCreateDeviceId()
+        val model = android.os.Build.MODEL ?: "Android TV"
+        val ver = try {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
+        } catch (_: Exception) {
+            ""
+        }
+        Thread {
+            var conn: java.net.HttpURLConnection? = null
+            try {
+                val url = "https://extv.kantai.web.id/ping.php?id=${java.net.URLEncoder.encode(deviceId, "UTF-8")}" +
+                    "&model=${java.net.URLEncoder.encode(model, "UTF-8")}" +
+                    "&v=${java.net.URLEncoder.encode(ver, "UTF-8")}" +
+                    "&ch=${java.net.URLEncoder.encode(channelName, "UTF-8")}"
+                conn = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 4000
+                    readTimeout = 4000
+                    useCaches = false
+                }
+                conn.responseCode
+            } catch (_: Exception) {
+            } finally {
+                conn?.disconnect()
+            }
+        }.start()
+    }
+
+    fun sendOffline() {
+        val deviceId = getOrCreateDeviceId()
+        Thread {
+            var conn: java.net.HttpURLConnection? = null
+            try {
+                val url = "https://extv.kantai.web.id/ping.php?action=leave&id=${java.net.URLEncoder.encode(deviceId, "UTF-8")}"
+                conn = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 3000
+                    readTimeout = 3000
+                    useCaches = false
+                }
+                conn.responseCode
+            } catch (_: Exception) {
+            } finally {
+                conn?.disconnect()
+            }
+        }.start()
     }
 }

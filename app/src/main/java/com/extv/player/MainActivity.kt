@@ -34,12 +34,24 @@ class MainActivity : AppCompatActivity() {
     private lateinit var rvCategories: RecyclerView
     private lateinit var rvChannels: RecyclerView
     private lateinit var emptyState: View
+    private lateinit var tvEmptyTitle: TextView
+    private lateinit var tvEmptySubtitle: TextView
     private lateinit var tvChannelCount: TextView
     private lateinit var btnDonate: Button
     private lateinit var btnCheckUpdate: Button
 
     private var selectedCategory: String = "Semua"
     private var pendingReplaceOnFileImport: Boolean = false
+    private var isOpeningPlayer: Boolean = false
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val heartbeatRunnable = object : Runnable {
+        override fun run() {
+            if (!isFinishing && !isDestroyed) {
+                repo.sendHeartbeat("Beranda")
+                mainHandler.postDelayed(this, 25_000L)
+            }
+        }
+    }
 
     private val openM3uFileLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -58,6 +70,7 @@ class MainActivity : AppCompatActivity() {
         setupRecyclerViews()
         setupButtons()
         loadBundledChannelsIfUpdated()
+        ChannelAdapter.preloadDiskLogos(this, repo.getAll())
         refreshUi()
 
         val savedUpdateUrl = repo.getUpdateUrl()
@@ -65,22 +78,36 @@ class MainActivity : AppCompatActivity() {
             AppUpdater.checkForUpdate(this, savedUpdateUrl, silentIfUpToDate = true)
         }
         syncNasPlaylist()
+        repo.sendHeartbeat("Beranda")
     }
 
     override fun onResume() {
         super.onResume()
+        isOpeningPlayer = false
         refreshUi()
         restoreLastChannelFocus()
+        mainHandler.removeCallbacks(heartbeatRunnable)
+        repo.sendHeartbeat("Beranda")
+        mainHandler.postDelayed(heartbeatRunnable, 25_000L)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        mainHandler.removeCallbacks(heartbeatRunnable)
+        if (!isOpeningPlayer && !isChangingConfigurations) {
+            repo.sendOffline()
+        }
     }
 
     private fun restoreLastChannelFocus(targetId: String? = repo.getLastChannelId()) {
-        val pos = channelAdapter.indexOfChannel(targetId)
-        if (pos >= 0) {
+        val count = channelAdapter.itemCount
+        if (count <= 0) return
+        val rawPos = channelAdapter.indexOfChannel(targetId)
+        val pos = if (rawPos >= 0) rawPos else 0
+        rvChannels.post {
+            rvChannels.scrollToPosition(pos)
             rvChannels.post {
-                rvChannels.scrollToPosition(pos)
-                rvChannels.post {
-                    rvChannels.findViewHolderForAdapterPosition(pos)?.itemView?.requestFocus()
-                }
+                rvChannels.findViewHolderForAdapterPosition(pos)?.itemView?.requestFocus()
             }
         }
     }
@@ -89,6 +116,8 @@ class MainActivity : AppCompatActivity() {
         rvCategories = findViewById(R.id.rvCategories)
         rvChannels = findViewById(R.id.rvChannels)
         emptyState = findViewById(R.id.emptyState)
+        tvEmptyTitle = findViewById(R.id.tvEmptyTitle)
+        tvEmptySubtitle = findViewById(R.id.tvEmptySubtitle)
         tvChannelCount = findViewById(R.id.tvChannelCount)
         btnDonate = findViewById(R.id.btnDonate)
         btnCheckUpdate = findViewById(R.id.btnCheckUpdate)
@@ -102,6 +131,7 @@ class MainActivity : AppCompatActivity() {
         }
         rvCategories.layoutManager =
             LinearLayoutManager(this, LinearLayoutManager.VERTICAL, false)
+        rvCategories.itemAnimator = null
         rvCategories.adapter = categoryAdapter
 
         channelAdapter = ChannelAdapter(
@@ -109,6 +139,7 @@ class MainActivity : AppCompatActivity() {
             onEdit = { channel -> showChannelDialog(channel) }
         )
         rvChannels.layoutManager = GridLayoutManager(this, 5)
+        rvChannels.itemAnimator = null
         rvChannels.adapter = channelAdapter
     }
 
@@ -121,6 +152,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showDonasiDialog() {
         val view = LayoutInflater.from(this).inflate(R.layout.dialog_donasi, null)
+        val ivQris = view.findViewById<android.widget.ImageView>(R.id.ivQrisDonasi)
         val btnClose = view.findViewById<Button>(R.id.btnCloseDonasi)
         val dialog = AlertDialog.Builder(this)
             .setView(view)
@@ -128,6 +160,34 @@ class MainActivity : AppCompatActivity() {
         btnClose.setOnClickListener { dialog.dismiss() }
         dialog.show()
         btnClose.requestFocus()
+
+        Thread {
+            var conn: java.net.HttpURLConnection? = null
+            try {
+                val qrisUrl = "https://extv.kantai.web.id/qris.jpg?t=${System.currentTimeMillis()}"
+                conn = (java.net.URL(qrisUrl).openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 6000
+                    readTimeout = 8000
+                    useCaches = false
+                    setRequestProperty("Cache-Control", "no-cache")
+                    instanceFollowRedirects = true
+                }
+                if (conn.responseCode in 200..299) {
+                    val bmp = conn.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) }
+                    if (bmp != null) {
+                        runOnUiThread {
+                            if (!isFinishing && !isDestroyed && dialog.isShowing) {
+                                ivQris.setImageBitmap(bmp)
+                            }
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+                // Tetap tampilkan gambar bawaan jika sedang offline
+            } finally {
+                conn?.disconnect()
+            }
+        }.start()
     }
 
     private fun showUpdateConfigDialog() {
@@ -162,8 +222,8 @@ class MainActivity : AppCompatActivity() {
         tvChannelCount.text = "${all.size} Saluran"
 
         val categories = mutableListOf(
-            "Semua",
             "★ Favorit",
+            "Semua",
             "TV Nasional",
             "TV Daerah",
             "Sports",
@@ -204,6 +264,15 @@ class MainActivity : AppCompatActivity() {
         channelAdapter.submitList(filtered)
 
         val isEmpty = filtered.isEmpty()
+        if (isEmpty) {
+            if (selectedCategory == "★ Favorit") {
+                tvEmptyTitle.text = "Belum Ada Saluran Favorit"
+                tvEmptySubtitle.text = "Pilih Saluran Lalu Tahan Tombol OK dan Pilih Jadikan Favorit, untuk menambah Saluran Favorit Anda."
+            } else {
+                tvEmptyTitle.setText(R.string.empty_title)
+                tvEmptySubtitle.setText(R.string.empty_subtitle)
+            }
+        }
         emptyState.visibility = if (isEmpty) View.VISIBLE else View.GONE
         rvChannels.visibility = if (isEmpty) View.GONE else View.VISIBLE
     }
@@ -232,7 +301,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun syncNasPlaylist() {
-        val nasUrl = "https://extv.kantai.web.id/channels.m3u"
+        val nasUrl = "https://extv.kantai.web.id/channels.m3u?t=${System.currentTimeMillis()}"
         Thread {
             try {
                 val remoteChannels = M3uParser.parseFromUrl(nasUrl)
@@ -247,7 +316,13 @@ class MainActivity : AppCompatActivity() {
                     repo.importChannels(merged, replaceAll = true)
                     runOnUiThread {
                         if (!isFinishing && !isDestroyed) {
+                            val hadCategoryFocus = rvCategories.hasFocus()
                             refreshUi()
+                            if (hadCategoryFocus) {
+                                rvCategories.requestFocus()
+                            } else {
+                                restoreLastChannelFocus()
+                            }
                         }
                     }
                 }
@@ -258,6 +333,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openPlayer(channel: Channel) {
+        isOpeningPlayer = true
         repo.setLastChannelId(channel.id)
         val intent = Intent(this, PlayerActivity::class.java).apply {
             putExtra(PlayerActivity.EXTRA_CHANNEL_ID, channel.id)

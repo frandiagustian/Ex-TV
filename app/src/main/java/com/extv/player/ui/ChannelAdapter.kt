@@ -14,8 +14,10 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.extv.player.R
 import com.extv.player.model.Channel
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import java.util.concurrent.Executors
 
 class ChannelAdapter(
@@ -26,12 +28,38 @@ class ChannelAdapter(
     private var items: List<Channel> = emptyList()
 
     companion object {
-        private val logoCache = LruCache<String, Bitmap>(64)
+        private val logoCache = LruCache<String, Bitmap>(200)
         private val executor = Executors.newFixedThreadPool(4)
         private val mainHandler = Handler(Looper.getMainLooper())
+
+        fun preloadDiskLogos(context: android.content.Context, channels: List<Channel>) {
+            val logoDir = File(context.filesDir, "logos")
+            if (!logoDir.exists()) return
+            executor.execute {
+                for (ch in channels) {
+                    val url = ch.logoUrl.trim()
+                    if (url.isEmpty() || logoCache.get(url) != null) continue
+                    val diskFile = File(logoDir, sha256(url))
+                    if (diskFile.exists() && diskFile.length() > 0L) {
+                        try {
+                            BitmapFactory.decodeFile(diskFile.absolutePath)?.let {
+                                logoCache.put(url, it)
+                            }
+                        } catch (_: Exception) {
+                        }
+                    }
+                }
+            }
+        }
+
+        private fun sha256(input: String): String {
+            val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8))
+            return digest.joinToString("") { "%02x".format(it) }
+        }
     }
 
     fun submitList(channels: List<Channel>) {
+        if (items == channels) return
         items = channels
         notifyDataSetChanged()
     }
@@ -60,13 +88,24 @@ class ChannelAdapter(
             onEdit(ch)
             true
         }
-        holder.itemView.setOnKeyListener { _, keyCode, event ->
-            if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_MENU) {
-                onEdit(ch)
-                true
-            } else {
-                false
+        holder.itemView.setOnKeyListener { v, keyCode, event ->
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                val pos = holder.bindingAdapterPosition
+                if (pos >= 0 && items.isNotEmpty()) {
+                    if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN && pos / 5 == (items.size - 1) / 5) {
+                        return@setOnKeyListener true
+                    }
+                    if (keyCode == KeyEvent.KEYCODE_DPAD_UP && pos < 5) {
+                        v.rootView.findViewById<View>(R.id.btnDonate)?.requestFocus()
+                        return@setOnKeyListener true
+                    }
+                }
+                if (keyCode == KeyEvent.KEYCODE_MENU) {
+                    onEdit(ch)
+                    return@setOnKeyListener true
+                }
             }
+            false
         }
         holder.itemView.setOnFocusChangeListener { v, hasFocus ->
             v.animate()
@@ -100,8 +139,9 @@ class ChannelAdapter(
         holder.ivLogo.visibility = View.GONE
         holder.tvLogoFallback.visibility = View.VISIBLE
 
+        val logoDir = File(holder.itemView.context.filesDir, "logos")
         executor.execute {
-            val bmp = fetchBitmap(url)
+            val bmp = fetchBitmap(url, logoDir)
             if (bmp != null) {
                 logoCache.put(url, bmp)
                 mainHandler.post {
@@ -115,25 +155,49 @@ class ChannelAdapter(
         }
     }
 
-    private fun fetchBitmap(urlStr: String): Bitmap? {
-        var conn: HttpURLConnection? = null
-        return try {
-            conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 6000
-                readTimeout = 8000
-                setRequestProperty("User-Agent", "Mozilla/5.0")
-                instanceFollowRedirects = true
+    private fun fetchBitmap(urlStr: String, logoDir: File): Bitmap? {
+        val diskFile = File(logoDir, sha256(urlStr))
+        if (diskFile.exists() && diskFile.length() > 0L) {
+            try {
+                BitmapFactory.decodeFile(diskFile.absolutePath)?.let { return it }
+            } catch (_: Exception) {
             }
-            if (conn.responseCode in 200..299) {
-                conn.inputStream.use { BitmapFactory.decodeStream(it) }
-            } else {
-                null
-            }
-        } catch (_: Exception) {
-            null
-        } finally {
-            conn?.disconnect()
         }
+        for (attempt in 0..1) {
+            var conn: HttpURLConnection? = null
+            try {
+                conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 6000
+                    readTimeout = 8000
+                    setRequestProperty("User-Agent", "ExTV/1.0.8 (AndroidTV; https://extv.kantai.web.id)")
+                    instanceFollowRedirects = true
+                }
+                val code = conn.responseCode
+                if (code == 429 && attempt == 0) {
+                    conn.disconnect()
+                    Thread.sleep(300)
+                    continue
+                }
+                if (code in 200..299) {
+                    val bytes = conn.inputStream.use { it.readBytes() }
+                    val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    if (bmp != null) {
+                        try {
+                            if (!logoDir.exists()) logoDir.mkdirs()
+                            diskFile.writeBytes(bytes)
+                        } catch (_: Exception) {
+                        }
+                    }
+                    return bmp
+                }
+                return null
+            } catch (_: Exception) {
+                return null
+            } finally {
+                conn?.disconnect()
+            }
+        }
+        return null
     }
 
     override fun getItemCount(): Int = items.size

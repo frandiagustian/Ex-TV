@@ -151,7 +151,40 @@ object AppUpdater {
     }
 
     private fun downloadAndInstall(activity: Activity, apkUrl: String) {
-        Toast.makeText(activity, "Mengunduh pembaruan APK...", Toast.LENGTH_LONG).show()
+        val pad = (20 * activity.resources.displayMetrics.density).toInt()
+        val container = android.widget.LinearLayout(activity).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(pad, pad, pad, pad)
+        }
+        val tvStatus = android.widget.TextView(activity).apply {
+            text = "Menyiapkan unduhan..."
+            textSize = 15f
+            setTextColor(android.graphics.Color.WHITE)
+        }
+        val progressBar = android.widget.ProgressBar(
+            activity,
+            null,
+            android.R.attr.progressBarStyleHorizontal
+        ).apply {
+            isIndeterminate = true
+            max = 100
+            val lp = android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            lp.topMargin = (12 * activity.resources.displayMetrics.density).toInt()
+            layoutParams = lp
+        }
+        container.addView(tvStatus)
+        container.addView(progressBar)
+
+        val progressDialog = AlertDialog.Builder(activity)
+            .setTitle("Mengunduh Pembaruan")
+            .setView(container)
+            .setCancelable(false)
+            .create()
+        progressDialog.show()
+
         Thread {
             var conn: HttpURLConnection? = null
             try {
@@ -161,7 +194,7 @@ object AppUpdater {
                 conn = (URL(apkUrl).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 15000
                     readTimeout = 60000
-                    setRequestProperty("User-Agent", "Ex-TV/1.0")
+                    setRequestProperty("User-Agent", "Ex-TV/1.0.8")
                     instanceFollowRedirects = true
                 }
                 val code = conn.responseCode
@@ -169,13 +202,44 @@ object AppUpdater {
                     throw IllegalStateException("HTTP $code")
                 }
 
+                val totalBytes = conn.contentLengthLong
                 conn.inputStream.use { input ->
                     FileOutputStream(apkFile).use { output ->
-                        input.copyTo(output)
+                        val buffer = ByteArray(16 * 1024)
+                        var downloaded = 0L
+                        var lastUiUpdate = 0L
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read <= 0) break
+                            output.write(buffer, 0, read)
+                            downloaded += read
+                            val now = System.currentTimeMillis()
+                            if (now - lastUiUpdate >= 150L || (totalBytes > 0 && downloaded >= totalBytes)) {
+                                lastUiUpdate = now
+                                val dlMb = String.format("%.1f", downloaded / (1024.0 * 1024.0))
+                                val msg = if (totalBytes > 0) {
+                                    val pct = ((downloaded * 100) / totalBytes).toInt().coerceIn(0, 100)
+                                    val totMb = String.format("%.1f", totalBytes / (1024.0 * 1024.0))
+                                    "Mengunduh: $pct% ($dlMb MB / $totMb MB)" to pct
+                                } else {
+                                    "Mengunduh: $dlMb MB..." to -1
+                                }
+                                activity.runOnUiThread {
+                                    if (!activity.isFinishing && !activity.isDestroyed && progressDialog.isShowing) {
+                                        tvStatus.text = msg.first
+                                        if (msg.second >= 0) {
+                                            progressBar.isIndeterminate = false
+                                            progressBar.progress = msg.second
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
                 activity.runOnUiThread {
+                    if (progressDialog.isShowing) progressDialog.dismiss()
                     if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
                     val contentUri = FileProvider.getUriForFile(
                         activity,
@@ -191,6 +255,7 @@ object AppUpdater {
                 }
             } catch (e: Exception) {
                 activity.runOnUiThread {
+                    if (progressDialog.isShowing) progressDialog.dismiss()
                     if (!activity.isFinishing && !activity.isDestroyed) {
                         Toast.makeText(
                             activity,

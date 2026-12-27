@@ -37,21 +37,12 @@
                     android:contentDescription="@string/app_name"
                     android:src="@drawable/ic_extv_remote_logo" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/app_name"
-                    android:textColor="@color/tv_accent"
-                    android:textSize="28sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvChannelCount"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
-                    android:textColor="@color/tv_text_secondary"
-                    android:textSize="14sp" />
+                <ImageView
+                    android:layout_width="118dp"
+                    android:layout_height="34dp"
+                    android:contentDescription="@string/app_name"
+                    android:scaleType="fitStart"
+                    android:src="@drawable/ic_extv_wordmark" />
             </LinearLayout>
 
             <TextView
@@ -64,12 +55,12 @@
         </LinearLayout>
 
         <TextView
+            android:id="@+id/tvChannelCount"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="16dp"
-            android:text="Edit : Tahan OK"
             android:textColor="@color/tv_text_secondary"
-            android:textSize="13sp" />
+            android:textSize="14sp" />
 
         <Button
             android:id="@+id/btnDonate"
@@ -79,7 +70,6 @@
             android:layout_marginEnd="10dp"
             android:background="@drawable/bg_tv_button"
             android:focusable="true"
-            android:focusableInTouchMode="true"
             android:paddingStart="16dp"
             android:paddingEnd="16dp"
             android:text="DONASI"
@@ -100,7 +90,6 @@
                 android:layout_height="40dp"
                 android:background="@drawable/bg_tv_button"
                 android:focusable="true"
-                android:focusableInTouchMode="true"
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
                 android:text="Cek Update"
@@ -125,8 +114,8 @@
         android:layout_height="0dp"
         android:layout_marginTop="12dp"
         android:layout_weight="1"
-        android:clipChildren="false"
-        android:clipToPadding="false"
+        android:clipChildren="true"
+        android:clipToPadding="true"
         android:orientation="horizontal">
 
         <!-- Left Sidebar (6dp top/bottom margin aligns with channel card 6dp margin) -->
@@ -167,15 +156,16 @@
             android:layout_height="match_parent"
             android:layout_marginStart="12dp"
             android:layout_weight="1"
-            android:clipChildren="false"
-            android:clipToPadding="false">
+            android:clipChildren="true"
+            android:clipToPadding="true">
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvChannels"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:clipChildren="false"
-                android:clipToPadding="false" />
+                android:clipChildren="true"
+                android:clipToPadding="true"
+                android:padding="4dp" />
 
             <LinearLayout
                 android:id="@+id/emptyState"
@@ -186,6 +176,7 @@
                 android:visibility="gone">
 
                 <TextView
+                    android:id="@+id/tvEmptyTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/empty_title"
@@ -194,6 +185,7 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tvEmptySubtitle"
                     android:layout_width="460dp"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"

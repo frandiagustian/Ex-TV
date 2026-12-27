@@ -67,6 +67,14 @@ class PlayerActivity : AppCompatActivity() {
 
     private val handler = Handler(Looper.getMainLooper())
     private val hideOsdRunnable = Runnable { osdBar.visibility = View.GONE }
+    private val heartbeatRunnable = object : Runnable {
+        override fun run() {
+            if (!isFinishing && !isDestroyed && channels.isNotEmpty()) {
+                repo.sendHeartbeat(channels[currentIndex].name)
+                handler.postDelayed(this, 30_000L)
+            }
+        }
+    }
     private val retryRunnable = Runnable {
         if (!isFinishing && !isDestroyed && channels.isNotEmpty()) {
             playChannelAt(currentIndex, resetRetries = false)
@@ -132,17 +140,21 @@ class PlayerActivity : AppCompatActivity() {
     private fun initPlayer() {
         val trackSelector = DefaultTrackSelector(this).apply {
             parameters = buildUponParameters()
-                .setMinVideoSize(640, 360)
                 .setMaxVideoSize(1920, 1080)
                 .build()
         }
 
+        val bandwidthMeter = androidx.media3.exoplayer.upstream.DefaultBandwidthMeter.Builder(this)
+            .setInitialBitrateEstimate(1_000_000L)
+            .build()
+
         val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(3_000, 12_000, 1_000, 2_000)
+            .setBufferDurationsMs(4_000, 20_000, 1_000, 2_000)
             .build()
 
         player = ExoPlayer.Builder(this)
             .setTrackSelector(trackSelector)
+            .setBandwidthMeter(bandwidthMeter)
             .setLoadControl(loadControl)
             .build().also { exo ->
                 playerView.player = exo
@@ -299,6 +311,9 @@ class PlayerActivity : AppCompatActivity() {
         errorOverlay.visibility = View.GONE
         progressBar.visibility = View.VISIBLE
         showOsd(channel)
+        handler.removeCallbacks(heartbeatRunnable)
+        repo.sendHeartbeat(channel.name)
+        handler.postDelayed(heartbeatRunnable, 30_000L)
 
         player?.apply {
             stop()

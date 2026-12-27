@@ -1,5 +1,6 @@
 package com.extv.player.ui
 
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.TextView
@@ -30,9 +31,28 @@ class CategoryAdapter(
         holder.tv.text = category
         holder.tv.isSelected = category == selectedCategory
         holder.tv.setOnClickListener {
+            val oldPos = categories.indexOf(selectedCategory)
             selectedCategory = category
-            notifyDataSetChanged()
+            val newPos = holder.bindingAdapterPosition
+            if (oldPos >= 0 && oldPos != newPos) {
+                notifyItemChanged(oldPos)
+            }
+            if (newPos >= 0) {
+                notifyItemChanged(newPos)
+            }
             onSelect(category)
+        }
+        holder.tv.setOnKeyListener { _, keyCode, event ->
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                val pos = holder.bindingAdapterPosition
+                if (keyCode == KeyEvent.KEYCODE_DPAD_UP && pos == 0) {
+                    return@setOnKeyListener true
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN && pos == categories.size - 1) {
+                    return@setOnKeyListener true
+                }
+            }
+            false
         }
         holder.tv.setOnFocusChangeListener { v, hasFocus ->
             v.animate().scaleX(if (hasFocus) 1.03f else 1.0f)
