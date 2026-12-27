@@ -14,8 +14,10 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.PlayerView
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -46,9 +48,15 @@ class PlayerActivity : AppCompatActivity() {
     private var player: ExoPlayer? = null
     private var channels: List<Channel> = emptyList()
     private var currentIndex: Int = 0
+    private var retryCount: Int = 0
 
     private val handler = Handler(Looper.getMainLooper())
     private val hideOsdRunnable = Runnable { osdBar.visibility = View.GONE }
+    private val retryRunnable = Runnable {
+        if (!isFinishing && !isDestroyed && channels.isNotEmpty()) {
+            playChannelAt(currentIndex, resetRetries = false)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -116,8 +124,21 @@ class PlayerActivity : AppCompatActivity() {
         val mediaSourceFactory = DefaultMediaSourceFactory(this)
             .setDataSourceFactory(httpFactory)
 
+        val trackSelector = DefaultTrackSelector(this).apply {
+            parameters = buildUponParameters()
+                .setMinVideoSize(640, 360)
+                .setMaxVideoSize(1920, 1080)
+                .build()
+        }
+
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(3_000, 12_000, 1_000, 2_000)
+            .build()
+
         player = ExoPlayer.Builder(this)
             .setMediaSourceFactory(mediaSourceFactory)
+            .setTrackSelector(trackSelector)
+            .setLoadControl(loadControl)
             .build().also { exo ->
                 playerView.player = exo
                 exo.addListener(object : Player.Listener {
@@ -128,6 +149,7 @@ class PlayerActivity : AppCompatActivity() {
                                 errorOverlay.visibility = View.GONE
                             }
                             Player.STATE_READY -> {
+                                retryCount = 0
                                 progressBar.visibility = View.GONE
                                 errorOverlay.visibility = View.GONE
                             }
@@ -139,6 +161,22 @@ class PlayerActivity : AppCompatActivity() {
                     }
 
                     override fun onPlayerError(error: PlaybackException) {
+                        if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
+                            progressBar.visibility = View.VISIBLE
+                            errorOverlay.visibility = View.GONE
+                            exo.seekToDefaultPosition()
+                            exo.prepare()
+                            exo.playWhenReady = true
+                            return
+                        }
+                        if (retryCount < 3) {
+                            retryCount++
+                            progressBar.visibility = View.VISIBLE
+                            errorOverlay.visibility = View.GONE
+                            handler.removeCallbacks(retryRunnable)
+                            handler.postDelayed(retryRunnable, 2000L)
+                            return
+                        }
                         progressBar.visibility = View.GONE
                         errorOverlay.visibility = View.VISIBLE
                         tvError.text = "Gagal memutar saluran:\n${error.localizedMessage ?: error.errorCodeName}"
@@ -147,8 +185,12 @@ class PlayerActivity : AppCompatActivity() {
             }
     }
 
-    private fun playChannelAt(index: Int) {
+    private fun playChannelAt(index: Int, resetRetries: Boolean = true) {
         if (channels.isEmpty()) return
+        if (resetRetries) {
+            retryCount = 0
+        }
+        handler.removeCallbacks(retryRunnable)
         currentIndex = ((index % channels.size) + channels.size) % channels.size
         val channel = channels[currentIndex]
         repo.setLastChannelId(channel.id)
@@ -231,6 +273,7 @@ class PlayerActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         handler.removeCallbacks(hideOsdRunnable)
+        handler.removeCallbacks(retryRunnable)
         player?.release()
         player = null
     }
