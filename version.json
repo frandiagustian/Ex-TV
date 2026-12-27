@@ -1,6 +1,6 @@
 {
-  "versionCode": 1,
-  "versionName": "1.0.0",
-  "apkUrl": "https://github.com/frandiagustian/Ex-TV/releases/download/v1.0.0/app-release.apk",
-  "changelog": "Rilis awal Ex-TV dengan pemutar TV, kategori Indonesia/Luar Negeri, dan fitur Cek Update."
+  "versionCode": 2,
+  "versionName": "1.0.1",
+  "apkUrl": "https://github.com/frandiagustian/Ex-TV/releases/download/v1.0.1/app-release.apk",
+  "changelog": "Menghapus tombol + Tambah Saluran dan Import M3U dari tampilan utama."
 }

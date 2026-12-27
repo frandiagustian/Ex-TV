@@ -33,8 +33,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var rvChannels: RecyclerView
     private lateinit var emptyState: View
     private lateinit var tvChannelCount: TextView
-    private lateinit var btnAddChannel: Button
-    private lateinit var btnImportM3u: Button
     private lateinit var btnCheckUpdate: Button
 
     private var selectedCategory: String = "Semua"
@@ -74,8 +72,6 @@ class MainActivity : AppCompatActivity() {
         rvChannels = findViewById(R.id.rvChannels)
         emptyState = findViewById(R.id.emptyState)
         tvChannelCount = findViewById(R.id.tvChannelCount)
-        btnAddChannel = findViewById(R.id.btnAddChannel)
-        btnImportM3u = findViewById(R.id.btnImportM3u)
         btnCheckUpdate = findViewById(R.id.btnCheckUpdate)
     }
 
@@ -97,8 +93,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupButtons() {
-        btnAddChannel.setOnClickListener { showChannelDialog(null) }
-        btnImportM3u.setOnClickListener { showImportM3uDialog() }
         btnCheckUpdate.setOnClickListener { showUpdateConfigDialog() }
     }
 
@@ -146,7 +140,7 @@ class MainActivity : AppCompatActivity() {
         refreshChannelsOnly()
 
         if (all.isEmpty()) {
-            btnAddChannel.requestFocus()
+            btnCheckUpdate.requestFocus()
         }
     }
 
