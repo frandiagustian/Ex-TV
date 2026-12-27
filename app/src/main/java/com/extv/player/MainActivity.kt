@@ -63,6 +63,7 @@ class MainActivity : AppCompatActivity() {
         if (savedUpdateUrl.isNotEmpty() || AppUpdater.DEFAULT_UPDATE_URL.isNotEmpty()) {
             AppUpdater.checkForUpdate(this, savedUpdateUrl, silentIfUpToDate = true)
         }
+        syncNasPlaylist()
     }
 
     override fun onResume() {
@@ -201,6 +202,32 @@ class MainActivity : AppCompatActivity() {
             } catch (_: Exception) {
             }
         }
+    }
+
+    private fun syncNasPlaylist() {
+        val nasUrl = "https://extv.kantai.web.id/channels.m3u"
+        Thread {
+            try {
+                val remoteChannels = M3uParser.parseFromUrl(nasUrl)
+                if (remoteChannels.isNotEmpty()) {
+                    val favUrls = repo.getAll()
+                        .filter { it.isFavorite }
+                        .map { it.streamUrl.trim() }
+                        .toHashSet()
+                    val merged = remoteChannels.map { ch ->
+                        if (favUrls.contains(ch.streamUrl.trim())) ch.copy(isFavorite = true) else ch
+                    }
+                    repo.importChannels(merged, replaceAll = true)
+                    runOnUiThread {
+                        if (!isFinishing && !isDestroyed) {
+                            refreshUi()
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+                // Jika NAS offline sementara, tetap gunakan daftar saluran lokal yang tersimpan
+            }
+        }.start()
     }
 
     private fun openPlayer(channel: Channel) {
