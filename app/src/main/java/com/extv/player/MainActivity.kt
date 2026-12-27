@@ -54,22 +54,13 @@ class MainActivity : AppCompatActivity() {
         bindViews()
         setupRecyclerViews()
         setupButtons()
-        if (repo.getAll().isEmpty()) {
-            try {
-                assets.open("channels.m3u").use { stream ->
-                    val initial = M3uParser.parseStream(stream)
-                    if (initial.isNotEmpty()) repo.importChannels(initial, replaceAll = true)
-                }
-            } catch (_: Exception) {
-            }
-        }
+        loadBundledChannelsIfUpdated()
         refreshUi()
 
         val savedUpdateUrl = repo.getUpdateUrl()
         if (savedUpdateUrl.isNotEmpty() || AppUpdater.DEFAULT_UPDATE_URL.isNotEmpty()) {
             AppUpdater.checkForUpdate(this, savedUpdateUrl, silentIfUpToDate = true)
         }
-        syncRemotePlaylist()
     }
 
     override fun onResume() {
@@ -148,7 +139,11 @@ class MainActivity : AppCompatActivity() {
             "Sports",
             "Movies",
             "Religi",
-            "Luar Negeri"
+            "Korea & Jepang",
+            "Malaysia",
+            "Timur Tengah",
+            "Luar Negeri",
+            "Radio"
         )
         all.map { it.category }.distinct().sorted().forEach { cat ->
             if (categories.none { it.equals(cat, ignoreCase = true) }) {
@@ -180,27 +175,27 @@ class MainActivity : AppCompatActivity() {
         rvChannels.visibility = if (isEmpty) View.GONE else View.VISIBLE
     }
 
-    private fun syncRemotePlaylist() {
-        val playlistUrl = "https://raw.githubusercontent.com/frandiagustian/Ex-TV/main/channels.m3u"
-        Thread {
+    private fun loadBundledChannelsIfUpdated() {
+        val currentVersionCode = AppUpdater.getCurrentVersionCode(this)
+        if (repo.getLastChannelVersionCode() < currentVersionCode || repo.getAll().isEmpty()) {
             try {
-                val remoteChannels = M3uParser.parseFromUrl(playlistUrl)
-                if (remoteChannels.isNotEmpty()) {
-                    val favUrls = repo.getAll().filter { it.isFavorite }.map { it.streamUrl.trim() }.toHashSet()
-                    val merged = remoteChannels.map { ch ->
-                        if (favUrls.contains(ch.streamUrl.trim())) ch.copy(isFavorite = true) else ch
-                    }
-                    repo.importChannels(merged, replaceAll = true)
-                    runOnUiThread {
-                        if (!isFinishing && !isDestroyed) {
-                            refreshUi()
+                assets.open("channels.m3u").use { stream ->
+                    val bundled = M3uParser.parseStream(stream)
+                    if (bundled.isNotEmpty()) {
+                        val favUrls = repo.getAll()
+                            .filter { it.isFavorite }
+                            .map { it.streamUrl.trim() }
+                            .toHashSet()
+                        val merged = bundled.map { ch ->
+                            if (favUrls.contains(ch.streamUrl.trim())) ch.copy(isFavorite = true) else ch
                         }
+                        repo.importChannels(merged, replaceAll = true)
+                        repo.setLastChannelVersionCode(currentVersionCode)
                     }
                 }
             } catch (_: Exception) {
-                // Keep existing local channels if offline or remote playlist not yet published
             }
-        }.start()
+        }
     }
 
     private fun openPlayer(channel: Channel) {

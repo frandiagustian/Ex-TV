@@ -155,4 +155,10 @@ class ChannelRepository(private val context: Context) {
     fun setUpdateUrl(url: String) {
         prefs.edit().putString("update_manifest_url", url.trim()).apply()
     }
+
+    fun getLastChannelVersionCode(): Long = prefs.getLong("last_channel_version_code", 0L)
+
+    fun setLastChannelVersionCode(versionCode: Long) {
+        prefs.edit().putLong("last_channel_version_code", versionCode).apply()
+    }
 }

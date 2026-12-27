@@ -111,16 +111,16 @@
             android:layout_marginTop="6dp"
             android:layout_marginBottom="6dp"
             android:background="@drawable/bg_tv_card"
-            android:clipChildren="false"
-            android:clipToPadding="false"
+            android:clipChildren="true"
+            android:clipToPadding="true"
             android:orientation="vertical"
-            android:padding="12dp">
+            android:padding="10dp">
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingStart="6dp"
-                android:paddingBottom="10dp"
+                android:paddingBottom="8dp"
                 android:text="KATEGORI"
                 android:textColor="@color/tv_text_secondary"
                 android:textSize="12sp"
@@ -131,8 +131,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
-                android:clipChildren="false"
-                android:clipToPadding="false" />
+                android:clipChildren="true"
+                android:clipToPadding="false"
+                android:padding="2dp" />
         </LinearLayout>
 
         <!-- Right Channel Area -->
