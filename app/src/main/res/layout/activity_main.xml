@@ -71,6 +71,23 @@
             android:textColor="@color/tv_text_secondary"
             android:textSize="13sp" />
 
+        <Button
+            android:id="@+id/btnDonate"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_gravity="top"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/bg_tv_button"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:text="DONASI"
+            android:textAllCaps="false"
+            android:textColor="@color/tv_gold"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

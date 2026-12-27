@@ -35,6 +35,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var rvChannels: RecyclerView
     private lateinit var emptyState: View
     private lateinit var tvChannelCount: TextView
+    private lateinit var btnDonate: Button
     private lateinit var btnCheckUpdate: Button
 
     private var selectedCategory: String = "Semua"
@@ -76,6 +77,7 @@ class MainActivity : AppCompatActivity() {
         rvChannels = findViewById(R.id.rvChannels)
         emptyState = findViewById(R.id.emptyState)
         tvChannelCount = findViewById(R.id.tvChannelCount)
+        btnDonate = findViewById(R.id.btnDonate)
         btnCheckUpdate = findViewById(R.id.btnCheckUpdate)
         findViewById<TextView>(R.id.tvAppVersion).text = "v${AppUpdater.getCurrentVersionName(this)}"
     }
@@ -98,9 +100,21 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupButtons() {
+        btnDonate.setOnClickListener { showDonasiDialog() }
         btnCheckUpdate.setOnClickListener {
             AppUpdater.checkForUpdate(this, AppUpdater.DEFAULT_UPDATE_URL, silentIfUpToDate = false)
         }
+    }
+
+    private fun showDonasiDialog() {
+        val view = LayoutInflater.from(this).inflate(R.layout.dialog_donasi, null)
+        val btnClose = view.findViewById<Button>(R.id.btnCloseDonasi)
+        val dialog = AlertDialog.Builder(this)
+            .setView(view)
+            .create()
+        btnClose.setOnClickListener { dialog.dismiss() }
+        dialog.show()
+        btnClose.requestFocus()
     }
 
     private fun showUpdateConfigDialog() {

@@ -1,10 +1,6 @@
 #EXTM3U
 
 # ===== TV NASIONAL =====
-#EXTINF:-1 tvg-logo="https://www.sctv.co.id/_nuxt/img/site-logo.43a458b.png" group-title="TV Nasional",SCTV
-#EXTVLCOPT:http-referrer=https://m.vidio.com/
-https://vidio.dopaminetv.my.id/vidio/204/index.mpd
-
 #EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/apistech/project/refs/heads/main/logo/image_ch_moji.png" group-title="TV Nasional",Moji
 https://op-flashcon-digdayahd-1.dens.tv/h/h207/index.m3u8
 
