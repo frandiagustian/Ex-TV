@@ -1,0 +1,237 @@
+package com.extv.player
+
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.KeyEvent
+import android.view.View
+import android.widget.ProgressBar
+import android.widget.TextView
+import androidx.annotation.OptIn
+import androidx.appcompat.app.AppCompatActivity
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.ui.PlayerView
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.extv.player.data.ChannelRepository
+import com.extv.player.model.Channel
+import com.extv.player.ui.QuickChannelAdapter
+
+class PlayerActivity : AppCompatActivity() {
+
+    companion object {
+        const val EXTRA_CHANNEL_ID = "extra_channel_id"
+        const val EXTRA_CATEGORY = "extra_category"
+        private const val OSD_TIMEOUT_MS = 4000L
+    }
+
+    private lateinit var repo: ChannelRepository
+    private lateinit var playerView: PlayerView
+    private lateinit var progressBar: ProgressBar
+    private lateinit var errorOverlay: View
+    private lateinit var tvError: TextView
+    private lateinit var osdBar: View
+    private lateinit var tvOsdNumber: TextView
+    private lateinit var tvOsdName: TextView
+    private lateinit var tvOsdCategory: TextView
+    private lateinit var channelSidebar: View
+    private lateinit var rvQuickChannels: RecyclerView
+
+    private var player: ExoPlayer? = null
+    private var channels: List<Channel> = emptyList()
+    private var currentIndex: Int = 0
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val hideOsdRunnable = Runnable { osdBar.visibility = View.GONE }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_player)
+
+        repo = ChannelRepository(this)
+        bindViews()
+        loadChannels()
+        setupSidebar()
+        initPlayer()
+
+        if (channels.isNotEmpty()) {
+            playChannelAt(currentIndex)
+        } else {
+            finish()
+        }
+    }
+
+    private fun bindViews() {
+        playerView = findViewById(R.id.playerView)
+        progressBar = findViewById(R.id.progressBar)
+        errorOverlay = findViewById(R.id.errorOverlay)
+        tvError = findViewById(R.id.tvError)
+        osdBar = findViewById(R.id.osdBar)
+        tvOsdNumber = findViewById(R.id.tvOsdNumber)
+        tvOsdName = findViewById(R.id.tvOsdName)
+        tvOsdCategory = findViewById(R.id.tvOsdCategory)
+        channelSidebar = findViewById(R.id.channelSidebar)
+        rvQuickChannels = findViewById(R.id.rvQuickChannels)
+    }
+
+    private fun loadChannels() {
+        val all = repo.getAll()
+        val category = intent.getStringExtra(EXTRA_CATEGORY) ?: "Semua"
+        val filtered = when (category) {
+            "Semua" -> all
+            "★ Favorit" -> all.filter { it.isFavorite }
+            else -> all.filter { it.category.equals(category, ignoreCase = true) }
+        }
+        channels = filtered.ifEmpty { all }
+
+        val targetId = intent.getStringExtra(EXTRA_CHANNEL_ID) ?: repo.getLastChannelId()
+        val idx = channels.indexOfFirst { it.id == targetId }
+        currentIndex = if (idx >= 0) idx else 0
+    }
+
+    private fun setupSidebar() {
+        val adapter = QuickChannelAdapter { index ->
+            closeSidebar()
+            playChannelAt(index)
+        }
+        rvQuickChannels.layoutManager = LinearLayoutManager(this)
+        rvQuickChannels.adapter = adapter
+        adapter.submitList(channels)
+    }
+
+    @OptIn(UnstableApi::class)
+    private fun initPlayer() {
+        val httpFactory = DefaultHttpDataSource.Factory()
+            .setUserAgent("Ex-TV/1.0 (Android TV)")
+            .setAllowCrossProtocolRedirects(true)
+            .setConnectTimeoutMs(15000)
+            .setReadTimeoutMs(15000)
+
+        val mediaSourceFactory = DefaultMediaSourceFactory(this)
+            .setDataSourceFactory(httpFactory)
+
+        player = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(mediaSourceFactory)
+            .build().also { exo ->
+                playerView.player = exo
+                exo.addListener(object : Player.Listener {
+                    override fun onPlaybackStateChanged(playbackState: Int) {
+                        when (playbackState) {
+                            Player.STATE_BUFFERING -> {
+                                progressBar.visibility = View.VISIBLE
+                                errorOverlay.visibility = View.GONE
+                            }
+                            Player.STATE_READY -> {
+                                progressBar.visibility = View.GONE
+                                errorOverlay.visibility = View.GONE
+                            }
+                            Player.STATE_ENDED -> {
+                                progressBar.visibility = View.GONE
+                            }
+                            Player.STATE_IDLE -> Unit
+                        }
+                    }
+
+                    override fun onPlayerError(error: PlaybackException) {
+                        progressBar.visibility = View.GONE
+                        errorOverlay.visibility = View.VISIBLE
+                        tvError.text = "Gagal memutar saluran:\n${error.localizedMessage ?: error.errorCodeName}"
+                    }
+                })
+            }
+    }
+
+    private fun playChannelAt(index: Int) {
+        if (channels.isEmpty()) return
+        currentIndex = ((index % channels.size) + channels.size) % channels.size
+        val channel = channels[currentIndex]
+        repo.setLastChannelId(channel.id)
+
+        errorOverlay.visibility = View.GONE
+        progressBar.visibility = View.VISIBLE
+        showOsd(channel)
+
+        player?.apply {
+            stop()
+            setMediaItem(MediaItem.fromUri(channel.streamUrl))
+            prepare()
+            playWhenReady = true
+        }
+    }
+
+    private fun showOsd(channel: Channel) {
+        tvOsdNumber.text = String.format("%02d", channel.number)
+        tvOsdName.text = channel.name
+        tvOsdCategory.text = channel.category
+        osdBar.visibility = View.VISIBLE
+        handler.removeCallbacks(hideOsdRunnable)
+        handler.postDelayed(hideOsdRunnable, OSD_TIMEOUT_MS)
+    }
+
+    private fun openSidebar() {
+        channelSidebar.visibility = View.VISIBLE
+        rvQuickChannels.scrollToPosition(currentIndex)
+        rvQuickChannels.post {
+            rvQuickChannels.findViewHolderForAdapterPosition(currentIndex)?.itemView?.requestFocus()
+                ?: rvQuickChannels.requestFocus()
+        }
+    }
+
+    private fun closeSidebar() {
+        channelSidebar.visibility = View.GONE
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            if (channelSidebar.visibility == View.VISIBLE) {
+                if (event.keyCode == KeyEvent.KEYCODE_BACK || event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                    closeSidebar()
+                    return true
+                }
+                return super.dispatchKeyEvent(event)
+            }
+
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP -> {
+                    playChannelAt(currentIndex + 1)
+                    return true
+                }
+                KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN -> {
+                    playChannelAt(currentIndex - 1)
+                    return true
+                }
+                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_DPAD_LEFT -> {
+                    openSidebar()
+                    return true
+                }
+                KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_INFO -> {
+                    if (channels.isNotEmpty()) showOsd(channels[currentIndex])
+                    return true
+                }
+                KeyEvent.KEYCODE_BACK -> {
+                    finish()
+                    return true
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        player?.pause()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        handler.removeCallbacks(hideOsdRunnable)
+        player?.release()
+        player = null
+    }
+}

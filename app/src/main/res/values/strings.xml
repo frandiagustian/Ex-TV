@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ex-TV</string>
+    <string name="tagline">Live TV Player</string>
+    <string name="btn_add_channel">+ Tambah Saluran</string>
+    <string name="btn_import_m3u">Import M3U</string>
+    <string name="btn_clear_all">Kosongkan</string>
+    <string name="empty_title">Belum Ada Saluran TV</string>
+    <string name="empty_subtitle">Tambahkan saluran secara bertahap lewat tombol "+ Tambah Saluran" atau import playlist M3U/M3U8.</string>
+    <string name="player_hints">▲/▼ Ganti Saluran  •  OK Daftar Saluran  •  BACK Keluar</string>
+</resources>
