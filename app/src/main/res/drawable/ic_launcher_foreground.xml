@@ -8,39 +8,67 @@
     <!-- Outer D-Pad Remote Ring -->
     <path
         android:fillColor="#1E293B"
-        android:pathData="M54,20 A34,34 0 1,1 53.99,20 Z" />
+        android:pathData="M54,14 A30,30 0 1,1 53.99,14 Z" />
     <path
         android:fillColor="#00000000"
-        android:pathData="M54,20 A34,34 0 1,1 53.99,20 Z"
-        android:strokeWidth="3.5"
+        android:pathData="M54,14 A30,30 0 1,1 53.99,14 Z"
+        android:strokeWidth="3.2"
         android:strokeColor="#00D4FF" />
 
     <!-- Up Arrow -->
     <path
         android:fillColor="#F8FAFC"
-        android:pathData="M54,26 L60,34 L48,34 Z" />
+        android:pathData="M54,19 L59,26 L49,26 Z" />
 
     <!-- Down Arrow -->
     <path
         android:fillColor="#F8FAFC"
-        android:pathData="M54,82 L60,74 L48,74 Z" />
+        android:pathData="M54,69 L59,62 L49,62 Z" />
 
     <!-- Left Arrow -->
     <path
         android:fillColor="#F8FAFC"
-        android:pathData="M26,54 L34,48 L34,60 Z" />
+        android:pathData="M29,44 L36,39 L36,49 Z" />
 
     <!-- Right Arrow -->
     <path
         android:fillColor="#F8FAFC"
-        android:pathData="M82,54 L74,48 L74,60 Z" />
+        android:pathData="M79,44 L72,39 L72,49 Z" />
 
     <!-- Center OK / Play Button -->
     <path
         android:fillColor="#00D4FF"
-        android:pathData="M54,40 A14,14 0 1,1 53.99,40 Z" />
+        android:pathData="M54,32 A12,12 0 1,1 53.99,32 Z" />
     <path
         android:fillColor="#0B0F17"
-        android:pathData="M50,47 L61,54 L50,61 Z" />
+        android:pathData="M50.5,38 L60,44 L50.5,50 Z" />
+
+    <!-- Bottom Pill Badge for EX-TV -->
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M24,78 h60 a5,5 0 0,1 5,5 v6 a5,5 0 0,1 -5,5 h-60 a5,5 0 0,1 -5,-5 v-6 a5,5 0 0,1 5,-5 z"
+        android:strokeWidth="1.5"
+        android:strokeColor="#00D4FF" />
+
+    <!-- E -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M29,81 h7 v2 h-4.5 v2 h4 v2 h-4 v2 h4.5 v2 h-7 z" />
+    <!-- X -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M39,81 h2.4 l1.6,3 l1.6,-3 h2.4 l-2.6,5 l2.6,5 h-2.4 l-1.6,-3 l-1.6,3 h-2.4 l2.6,-5 z" />
+    <!-- Dash -->
+    <path
+        android:fillColor="#00D4FF"
+        android:pathData="M50,85 h5 v2 h-5 z" />
+    <!-- T -->
+    <path
+        android:fillColor="#00D4FF"
+        android:pathData="M58,81 h9 v2 h-3.25 v8 h-2.5 v-8 h-3.25 z" />
+    <!-- V -->
+    <path
+        android:fillColor="#00D4FF"
+        android:pathData="M69,81 h2.5 l2.5,7 l2.5,-7 h2.5 l-3.8,10 h-2.4 z" />
 
 </vector>

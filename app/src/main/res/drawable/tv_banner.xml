@@ -4,16 +4,28 @@
         <shape android:shape="rectangle">
             <gradient
                 android:angle="135"
-                android:endColor="#0F172A"
-                android:startColor="#0284C7" />
+                android:centerColor="#0F172A"
+                android:endColor="#0C4A6E"
+                android:startColor="#0B0F17" />
+            <stroke
+                android:width="3dp"
+                android:color="#00D4FF" />
+            <corners android:radius="18dp" />
             <size
                 android:width="320dp"
                 android:height="180dp" />
         </shape>
     </item>
     <item
-        android:width="110dp"
-        android:height="110dp"
+        android:width="92dp"
+        android:height="92dp"
         android:drawable="@drawable/ic_extv_remote_logo"
-        android:gravity="center" />
+        android:gravity="center_vertical|start"
+        android:left="28dp" />
+    <item
+        android:width="156dp"
+        android:height="62dp"
+        android:drawable="@drawable/ic_extv_wordmark"
+        android:gravity="center_vertical|end"
+        android:right="24dp" />
 </layer-list>

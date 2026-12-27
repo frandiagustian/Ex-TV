@@ -70,6 +70,19 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         refreshUi()
+        restoreLastChannelFocus()
+    }
+
+    private fun restoreLastChannelFocus(targetId: String? = repo.getLastChannelId()) {
+        val pos = channelAdapter.indexOfChannel(targetId)
+        if (pos >= 0) {
+            rvChannels.post {
+                rvChannels.scrollToPosition(pos)
+                rvChannels.post {
+                    rvChannels.findViewHolderForAdapterPosition(pos)?.itemView?.requestFocus()
+                }
+            }
+        }
     }
 
     private fun bindViews() {
@@ -306,6 +319,7 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
                 refreshUi()
+                restoreLastChannelFocus(existing.id)
             }
         }
 
@@ -332,6 +346,7 @@ class MainActivity : AppCompatActivity() {
             }
             dialog.dismiss()
             refreshUi()
+            if (existing != null) restoreLastChannelFocus(existing.id)
         }
 
         dialog.show()
