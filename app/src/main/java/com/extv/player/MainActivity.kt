@@ -6,9 +6,11 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -214,32 +216,42 @@ class MainActivity : AppCompatActivity() {
         val view = LayoutInflater.from(this).inflate(R.layout.dialog_add_channel, null)
         val tvTitle = view.findViewById<TextView>(R.id.tvDialogTitle)
         val etName = view.findViewById<EditText>(R.id.etChannelName)
-        val etCategory = view.findViewById<EditText>(R.id.etCategory)
-        val btnPresetIndonesia = view.findViewById<Button>(R.id.btnPresetIndonesia)
-        val btnPresetLuarNegeri = view.findViewById<Button>(R.id.btnPresetLuarNegeri)
+        val spCategory = view.findViewById<Spinner>(R.id.spCategory)
         val btnFav = view.findViewById<Button>(R.id.btnFavoriteToggle)
         val btnCancel = view.findViewById<Button>(R.id.btnCancel)
         val btnSave = view.findViewById<Button>(R.id.btnSave)
 
-        btnPresetIndonesia.text = "TV Nasional"
-        btnPresetIndonesia.setOnClickListener { etCategory.setText("TV Nasional") }
-        btnPresetLuarNegeri.setOnClickListener { etCategory.setText("Luar Negeri") }
+        val categoryOptions = listOf(
+            "TV Nasional",
+            "TV Daerah",
+            "Sports",
+            "Movies",
+            "Kids",
+            "Entertainment",
+            "Religi",
+            "Korea & Jepang",
+            "Malaysia",
+            "Singapura",
+            "Timur Tengah",
+            "Luar Negeri",
+            "Radio"
+        )
+        val spinnerAdapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_item,
+            categoryOptions
+        ).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        spCategory.adapter = spinnerAdapter
 
         if (existing != null) {
             tvTitle.text = "Edit Saluran #${existing.number}"
             etName.setText(existing.name)
-            etCategory.setText(existing.category)
+            val idx = categoryOptions.indexOfFirst { it.equals(existing.category, ignoreCase = true) }
+            if (idx >= 0) spCategory.setSelection(idx)
             btnFav.visibility = View.VISIBLE
             btnFav.text = if (existing.isFavorite) "★ Hapus Favorit" else "☆ Jadikan Favorit"
-        } else {
-            tvTitle.text = "Tambah Saluran TV"
-            etCategory.setText(
-                if (selectedCategory != "Semua" && selectedCategory != "★ Favorit") {
-                    selectedCategory
-                } else {
-                    "TV Nasional"
-                }
-            )
         }
 
         val dialog = AlertDialog.Builder(this)
@@ -260,7 +272,7 @@ class MainActivity : AppCompatActivity() {
 
         btnSave.setOnClickListener {
             val name = etName.text.toString().trim()
-            val cat = etCategory.text.toString().trim().ifBlank { "TV Nasional" }
+            val cat = spCategory.selectedItem?.toString() ?: "TV Nasional"
 
             if (name.isEmpty()) {
                 Toast.makeText(this, "Nama saluran wajib diisi", Toast.LENGTH_SHORT).show()

@@ -19,6 +19,8 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.dash.DashMediaSource
+import androidx.media3.exoplayer.dash.manifest.DashManifest
+import androidx.media3.exoplayer.dash.manifest.DashManifestParser
 import androidx.media3.exoplayer.drm.DefaultDrmSessionManager
 import androidx.media3.exoplayer.drm.FrameworkMediaDrm
 import androidx.media3.exoplayer.drm.LocalMediaDrmCallback
@@ -26,6 +28,10 @@ import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.exoplayer.upstream.ParsingLoadable
+import android.net.Uri
+import java.io.ByteArrayInputStream
+import java.io.InputStream
 import androidx.media3.ui.PlayerView
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -210,6 +216,10 @@ class PlayerActivity : AppCompatActivity() {
                 if (drmManager != null) {
                     dashFactory.setDrmSessionManagerProvider { drmManager }
                 }
+                val kidUuid = formatKidUuid(channel.clearKey.substringBefore(":").trim())
+                if (kidUuid != null) {
+                    dashFactory.setManifestParser(createClearKeyManifestParser(kidUuid))
+                }
             }
             return dashFactory.createMediaSource(mediaItem)
         }
@@ -221,6 +231,30 @@ class PlayerActivity : AppCompatActivity() {
         return DefaultMediaSourceFactory(this)
             .setDataSourceFactory(httpFactory)
             .createMediaSource(mediaItem)
+    }
+
+    private fun formatKidUuid(kidHex: String): String? {
+        val clean = kidHex.replace("-", "").trim()
+        if (clean.length != 32) return null
+        return "${clean.substring(0, 8)}-${clean.substring(8, 12)}-${clean.substring(12, 16)}-${clean.substring(16, 20)}-${clean.substring(20, 32)}"
+    }
+
+    @OptIn(UnstableApi::class)
+    private fun createClearKeyManifestParser(kidUuid: String): ParsingLoadable.Parser<DashManifest> {
+        val delegate = DashManifestParser()
+        return ParsingLoadable.Parser { uri: Uri, inputStream: InputStream ->
+            var xml = inputStream.bufferedReader(Charsets.UTF_8).readText()
+            if (xml.contains("urn:mpeg:dash:mp4protection:2011") && !xml.contains("default_KID")) {
+                if (!xml.contains("xmlns:cenc=")) {
+                    xml = xml.replace("<MPD ", "<MPD xmlns:cenc=\"urn:mpeg:cenc:2013\" ")
+                }
+                xml = xml.replace(
+                    "schemeIdUri=\"urn:mpeg:dash:mp4protection:2011\"",
+                    "schemeIdUri=\"urn:mpeg:dash:mp4protection:2011\" cenc:default_KID=\"$kidUuid\""
+                )
+            }
+            delegate.parse(uri, ByteArrayInputStream(xml.toByteArray(Charsets.UTF_8)))
+        }
     }
 
     @OptIn(UnstableApi::class)
