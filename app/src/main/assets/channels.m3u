@@ -38,15 +38,3 @@ https://ott-balancer.tvri.go.id/live/eds/Jogjakarta/hls/Jogjakarta.m3u8
 
 #EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="TV Daerah",TVRI Bali
 https://ott-balancer.tvri.go.id/live/eds/Bali/hls/Bali.m3u8
-
-#EXTINF:-1 tvg-logo="https://i.postimg.cc/JzqSzcj9/200px-Logo-bdg-tv-2016.png" group-title="TV Daerah",Bandung TV
-http://202.150.153.254:65500/bandungtvWEBSITE.m3u8
-
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/3/3a/CarubanTV%28Low-res%29.png" group-title="TV Daerah",Caruban TV
-https://stream.carubantv.id/hls/0/stream.m3u8
-
-#EXTINF:-1 tvg-logo="https://i.imgur.com/4Khyyfh.png" group-title="TV Daerah",Dhoho TV
-https://dhohotv.siar.us/dhohotv/live/playlist.m3u8
-
-#EXTINF:-1 tvg-logo="https://i.imgur.com/iYTimXh.png" group-title="TV Daerah",Efarina TV
-https://live.efarinatv.com/hls/bgtaufikganteng.m3u8

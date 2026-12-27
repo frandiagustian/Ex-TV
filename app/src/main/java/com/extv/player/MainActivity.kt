@@ -83,6 +83,7 @@ class MainActivity : AppCompatActivity() {
         emptyState = findViewById(R.id.emptyState)
         tvChannelCount = findViewById(R.id.tvChannelCount)
         btnCheckUpdate = findViewById(R.id.btnCheckUpdate)
+        findViewById<TextView>(R.id.tvAppVersion).text = "v${AppUpdater.getCurrentVersionName(this)}"
     }
 
     private fun setupRecyclerViews() {
@@ -98,7 +99,7 @@ class MainActivity : AppCompatActivity() {
             onPlay = { channel -> openPlayer(channel) },
             onEdit = { channel -> showChannelDialog(channel) }
         )
-        rvChannels.layoutManager = GridLayoutManager(this, 3)
+        rvChannels.layoutManager = GridLayoutManager(this, 5)
         rvChannels.adapter = channelAdapter
     }
 

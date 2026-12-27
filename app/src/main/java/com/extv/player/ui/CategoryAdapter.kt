@@ -35,8 +35,8 @@ class CategoryAdapter(
             onSelect(category)
         }
         holder.tv.setOnFocusChangeListener { v, hasFocus ->
-            v.animate().scaleX(if (hasFocus) 1.06f else 1.0f)
-                .scaleY(if (hasFocus) 1.06f else 1.0f)
+            v.animate().scaleX(if (hasFocus) 1.03f else 1.0f)
+                .scaleY(if (hasFocus) 1.03f else 1.0f)
                 .setDuration(120)
                 .start()
         }

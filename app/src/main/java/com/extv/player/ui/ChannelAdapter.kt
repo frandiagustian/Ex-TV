@@ -45,6 +45,7 @@ class ChannelAdapter(
     override fun onBindViewHolder(holder: VH, position: Int) {
         val ch = items[position]
         holder.tvNumber.text = String.format("%02d", ch.number)
+        holder.tvName.text = ch.name
         holder.tvFavorite.visibility = if (ch.isFavorite) View.VISIBLE else View.GONE
 
         bindLogo(holder, ch)
@@ -137,5 +138,6 @@ class ChannelAdapter(
         val tvFavorite: TextView = view.findViewById(R.id.tvFavorite)
         val ivLogo: ImageView = view.findViewById(R.id.ivChannelLogo)
         val tvLogoFallback: TextView = view.findViewById(R.id.tvLogoFallback)
+        val tvName: TextView = view.findViewById(R.id.tvChannelName)
     }
 }

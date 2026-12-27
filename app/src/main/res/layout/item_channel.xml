@@ -1,40 +1,65 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="128dp"
-    android:layout_margin="6dp"
+    android:layout_height="120dp"
+    android:layout_margin="5dp"
     android:background="@drawable/bg_tv_card"
     android:focusable="true"
     android:focusableInTouchMode="true"
     android:padding="6dp">
 
-    <ImageView
-        android:id="@+id/ivChannelLogo"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:contentDescription="Logo Saluran"
-        android:scaleType="fitCenter"
-        android:visibility="gone" />
+        android:orientation="vertical">
 
-    <TextView
-        android:id="@+id/tvLogoFallback"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:ellipsize="end"
-        android:gravity="center"
-        android:maxLines="2"
-        android:padding="10dp"
-        android:text="TV"
-        android:textColor="@color/tv_text_primary"
-        android:textSize="18sp"
-        android:textStyle="bold" />
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <ImageView
+                android:id="@+id/ivChannelLogo"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="Logo Saluran"
+                android:scaleType="fitCenter"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tvLogoFallback"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="2"
+                android:padding="8dp"
+                android:text="TV"
+                android:textColor="@color/tv_accent"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/tvChannelName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingTop="4dp"
+            android:text="Nama Saluran"
+            android:textColor="@color/tv_text_primary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/tvChannelNumber"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|start"
-        android:layout_margin="4dp"
+        android:layout_margin="2dp"
         android:background="#AA0B0F17"
         android:paddingStart="7dp"
         android:paddingTop="2dp"
@@ -50,7 +75,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|end"
-        android:layout_margin="4dp"
+        android:layout_margin="2dp"
         android:text="★"
         android:textColor="@color/tv_gold"
         android:textSize="16sp"
