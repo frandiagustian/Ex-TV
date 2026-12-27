@@ -3,12 +3,14 @@ package com.extv.player
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.Base64
 import android.view.KeyEvent
 import android.view.View
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.annotation.OptIn
 import androidx.appcompat.app.AppCompatActivity
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -16,7 +18,13 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.dash.DashMediaSource
+import androidx.media3.exoplayer.drm.DefaultDrmSessionManager
+import androidx.media3.exoplayer.drm.FrameworkMediaDrm
+import androidx.media3.exoplayer.drm.LocalMediaDrmCallback
+import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.PlayerView
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -31,6 +39,7 @@ class PlayerActivity : AppCompatActivity() {
         const val EXTRA_CHANNEL_ID = "extra_channel_id"
         const val EXTRA_CATEGORY = "extra_category"
         private const val OSD_TIMEOUT_MS = 4000L
+        private const val DEFAULT_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
     }
 
     private lateinit var repo: ChannelRepository
@@ -115,15 +124,6 @@ class PlayerActivity : AppCompatActivity() {
 
     @OptIn(UnstableApi::class)
     private fun initPlayer() {
-        val httpFactory = DefaultHttpDataSource.Factory()
-            .setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
-            .setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(15000)
-            .setReadTimeoutMs(15000)
-
-        val mediaSourceFactory = DefaultMediaSourceFactory(this)
-            .setDataSourceFactory(httpFactory)
-
         val trackSelector = DefaultTrackSelector(this).apply {
             parameters = buildUponParameters()
                 .setMinVideoSize(640, 360)
@@ -136,7 +136,6 @@ class PlayerActivity : AppCompatActivity() {
             .build()
 
         player = ExoPlayer.Builder(this)
-            .setMediaSourceFactory(mediaSourceFactory)
             .setTrackSelector(trackSelector)
             .setLoadControl(loadControl)
             .build().also { exo ->
@@ -185,6 +184,74 @@ class PlayerActivity : AppCompatActivity() {
             }
     }
 
+    @OptIn(UnstableApi::class)
+    private fun buildMediaSource(channel: Channel): MediaSource {
+        val headers = HashMap<String, String>()
+        if (channel.referer.isNotBlank()) {
+            headers["Referer"] = channel.referer
+        }
+
+        val httpFactory = DefaultHttpDataSource.Factory()
+            .setUserAgent(channel.userAgent.ifBlank { DEFAULT_UA })
+            .setAllowCrossProtocolRedirects(true)
+            .setConnectTimeoutMs(15000)
+            .setReadTimeoutMs(15000)
+        if (headers.isNotEmpty()) {
+            httpFactory.setDefaultRequestProperties(headers)
+        }
+
+        val mediaItem = MediaItem.fromUri(channel.streamUrl)
+        val isDash = channel.streamUrl.contains(".mpd", ignoreCase = true)
+
+        if (isDash) {
+            val dashFactory = DashMediaSource.Factory(httpFactory)
+            if (channel.clearKey.contains(":")) {
+                val drmManager = buildClearKeyDrmManager(channel.clearKey)
+                if (drmManager != null) {
+                    dashFactory.setDrmSessionManagerProvider { drmManager }
+                }
+            }
+            return dashFactory.createMediaSource(mediaItem)
+        }
+
+        if (channel.streamUrl.contains(".m3u8", ignoreCase = true)) {
+            return HlsMediaSource.Factory(httpFactory).createMediaSource(mediaItem)
+        }
+
+        return DefaultMediaSourceFactory(this)
+            .setDataSourceFactory(httpFactory)
+            .createMediaSource(mediaItem)
+    }
+
+    @OptIn(UnstableApi::class)
+    private fun buildClearKeyDrmManager(clearKeyPair: String): DefaultDrmSessionManager? {
+        return try {
+            val parts = clearKeyPair.trim().split(":")
+            if (parts.size != 2) return null
+            val kidB64 = hexToBase64Url(parts[0].trim())
+            val keyB64 = hexToBase64Url(parts[1].trim())
+            val json = """{"keys":[{"kty":"oct","k":"$keyB64","kid":"$kidB64"}],"type":"temporary"}"""
+            val callback = LocalMediaDrmCallback(json.toByteArray(Charsets.UTF_8))
+            DefaultDrmSessionManager.Builder()
+                .setUuidAndExoMediaDrmProvider(C.CLEARKEY_UUID, FrameworkMediaDrm.DEFAULT_PROVIDER)
+                .build(callback)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun hexToBase64Url(hex: String): String {
+        val clean = hex.replace("-", "")
+        val bytes = ByteArray(clean.length / 2)
+        for (i in bytes.indices) {
+            bytes[i] = clean.substring(i * 2, i * 2 + 2).toInt(16).toByte()
+        }
+        return Base64.encodeToString(
+            bytes,
+            Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP
+        )
+    }
+
     private fun playChannelAt(index: Int, resetRetries: Boolean = true) {
         if (channels.isEmpty()) return
         if (resetRetries) {
@@ -201,7 +268,7 @@ class PlayerActivity : AppCompatActivity() {
 
         player?.apply {
             stop()
-            setMediaItem(MediaItem.fromUri(channel.streamUrl))
+            setMediaSource(buildMediaSource(channel))
             prepare()
             playWhenReady = true
         }

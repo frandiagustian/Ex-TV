@@ -21,37 +21,9 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
         android:background="@drawable/bg_tv_card"
-        android:hint="Nama Saluran (contoh: TVRI Nasional)"
+        android:hint="Nama Saluran"
         android:imeOptions="actionNext"
         android:inputType="text"
-        android:padding="12dp"
-        android:singleLine="true"
-        android:textColor="@color/tv_text_primary"
-        android:textColorHint="@color/tv_text_secondary" />
-
-    <EditText
-        android:id="@+id/etStreamUrl"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:background="@drawable/bg_tv_card"
-        android:hint="URL Stream (contoh: https://.../playlist.m3u8)"
-        android:imeOptions="actionNext"
-        android:inputType="textUri"
-        android:padding="12dp"
-        android:singleLine="true"
-        android:textColor="@color/tv_text_primary"
-        android:textColorHint="@color/tv_text_secondary" />
-
-    <EditText
-        android:id="@+id/etLogoUrl"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:background="@drawable/bg_tv_card"
-        android:hint="URL Logo (opsional, contoh: https://.../logo.png)"
-        android:imeOptions="actionNext"
-        android:inputType="textUri"
         android:padding="12dp"
         android:singleLine="true"
         android:textColor="@color/tv_text_primary"
@@ -63,7 +35,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
         android:background="@drawable/bg_tv_card"
-        android:hint="Kategori (contoh: Indonesia, Luar Negeri)"
+        android:hint="Kategori"
         android:imeOptions="actionDone"
         android:inputType="text"
         android:padding="12dp"
@@ -124,20 +96,6 @@
             android:text="★ Favorit"
             android:textAllCaps="false"
             android:textColor="@color/tv_gold"
-            android:visibility="gone" />
-
-        <Button
-            android:id="@+id/btnDeleteChannel"
-            android:layout_width="wrap_content"
-            android:layout_height="42dp"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/bg_tv_button"
-            android:focusable="true"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
-            android:text="Hapus"
-            android:textAllCaps="false"
-            android:textColor="@color/tv_danger"
             android:visibility="gone" />
 
         <Button

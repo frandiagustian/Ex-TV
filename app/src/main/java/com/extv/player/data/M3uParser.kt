@@ -9,16 +9,13 @@ import java.net.URL
 import java.util.UUID
 
 /**
- * Parses M3U / M3U8 IPTV playlists from text, streams, or HTTP(S) URLs.
+ * Parses M3U / M3U8 IPTV playlists including ClearKey DRM, Referer, and User-Agent tags.
  */
 object M3uParser {
 
     private val GROUP_REGEX = Regex("""group-title="([^"]*)"""", RegexOption.IGNORE_CASE)
     private val LOGO_REGEX = Regex("""tvg-logo="([^"]*)"""", RegexOption.IGNORE_CASE)
 
-    /**
-     * Downloads and parses an M3U playlist from the given URL.
-     */
     fun parseFromUrl(playlistUrl: String, startNumber: Int = 1): List<Channel> {
         val url = URL(playlistUrl.trim())
         val conn = (url.openConnection() as HttpURLConnection).apply {
@@ -40,22 +37,20 @@ object M3uParser {
         }
     }
 
-    /**
-     * Parses an M3U playlist from an InputStream.
-     */
     fun parseStream(inputStream: InputStream, startNumber: Int = 1): List<Channel> {
         val content = BufferedReader(InputStreamReader(inputStream, Charsets.UTF_8)).readText()
         return parseText(content, startNumber)
     }
 
-    /**
-     * Parses M3U text content into a list of [Channel] objects.
-     */
     fun parseText(content: String, startNumber: Int = 1): List<Channel> {
         val channels = mutableListOf<Channel>()
         var currentName: String? = null
         var currentCategory = "Umum"
         var currentLogo = ""
+        var currentReferer = ""
+        var currentUserAgent = ""
+        var currentClearKey = ""
+        var isClearKey = false
         var nextNumber = startNumber
 
         for (rawLine in content.lineSequence()) {
@@ -75,8 +70,29 @@ object M3uParser {
                 continue
             }
 
+            if (line.startsWith("#EXTVLCOPT:http-referrer=", ignoreCase = true)) {
+                currentReferer = line.substringAfter("=").trim()
+                continue
+            }
+
+            if (line.startsWith("#EXTVLCOPT:http-user-agent=", ignoreCase = true)) {
+                currentUserAgent = line.substringAfter("=").trim()
+                continue
+            }
+
+            if (line.startsWith("#KODIPROP:inputstream.adaptive.license_type=", ignoreCase = true)) {
+                isClearKey = line.substringAfter("=").trim().equals("clearkey", ignoreCase = true)
+                continue
+            }
+
+            if (line.startsWith("#KODIPROP:inputstream.adaptive.license_key=", ignoreCase = true)) {
+                if (isClearKey) {
+                    currentClearKey = line.substringAfter("=").trim()
+                }
+                continue
+            }
+
             if (line.startsWith("#")) {
-                // Skip #EXTM3U, #EXTVLCOPT, #KODIPROP, or comments
                 continue
             }
 
@@ -89,12 +105,19 @@ object M3uParser {
                         name = name,
                         streamUrl = line,
                         category = currentCategory,
-                        logoUrl = currentLogo
+                        logoUrl = currentLogo,
+                        clearKey = currentClearKey,
+                        referer = currentReferer,
+                        userAgent = currentUserAgent
                     )
                 )
                 currentName = null
                 currentCategory = "Umum"
                 currentLogo = ""
+                currentReferer = ""
+                currentUserAgent = ""
+                currentClearKey = ""
+                isClearKey = false
             }
         }
 

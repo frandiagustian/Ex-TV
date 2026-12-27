@@ -138,9 +138,12 @@ class MainActivity : AppCompatActivity() {
             "TV Daerah",
             "Sports",
             "Movies",
+            "Kids",
+            "Entertainment",
             "Religi",
             "Korea & Jepang",
             "Malaysia",
+            "Singapura",
             "Timur Tengah",
             "Luar Negeri",
             "Radio"
@@ -211,35 +214,30 @@ class MainActivity : AppCompatActivity() {
         val view = LayoutInflater.from(this).inflate(R.layout.dialog_add_channel, null)
         val tvTitle = view.findViewById<TextView>(R.id.tvDialogTitle)
         val etName = view.findViewById<EditText>(R.id.etChannelName)
-        val etUrl = view.findViewById<EditText>(R.id.etStreamUrl)
-        val etLogoUrl = view.findViewById<EditText>(R.id.etLogoUrl)
         val etCategory = view.findViewById<EditText>(R.id.etCategory)
         val btnPresetIndonesia = view.findViewById<Button>(R.id.btnPresetIndonesia)
         val btnPresetLuarNegeri = view.findViewById<Button>(R.id.btnPresetLuarNegeri)
         val btnFav = view.findViewById<Button>(R.id.btnFavoriteToggle)
-
-        btnPresetIndonesia.setOnClickListener { etCategory.setText("Indonesia") }
-        btnPresetLuarNegeri.setOnClickListener { etCategory.setText("Luar Negeri") }
-        val btnDelete = view.findViewById<Button>(R.id.btnDeleteChannel)
         val btnCancel = view.findViewById<Button>(R.id.btnCancel)
         val btnSave = view.findViewById<Button>(R.id.btnSave)
+
+        btnPresetIndonesia.text = "TV Nasional"
+        btnPresetIndonesia.setOnClickListener { etCategory.setText("TV Nasional") }
+        btnPresetLuarNegeri.setOnClickListener { etCategory.setText("Luar Negeri") }
 
         if (existing != null) {
             tvTitle.text = "Edit Saluran #${existing.number}"
             etName.setText(existing.name)
-            etUrl.setText(existing.streamUrl)
-            etLogoUrl.setText(existing.logoUrl)
             etCategory.setText(existing.category)
             btnFav.visibility = View.VISIBLE
             btnFav.text = if (existing.isFavorite) "★ Hapus Favorit" else "☆ Jadikan Favorit"
-            btnDelete.visibility = View.VISIBLE
         } else {
             tvTitle.text = "Tambah Saluran TV"
             etCategory.setText(
                 if (selectedCategory != "Semua" && selectedCategory != "★ Favorit") {
                     selectedCategory
                 } else {
-                    "Indonesia"
+                    "TV Nasional"
                 }
             )
         }
@@ -258,31 +256,15 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        btnDelete.setOnClickListener {
-            if (existing != null) {
-                repo.deleteChannel(existing.id)
-                Toast.makeText(this, "Saluran dihapus", Toast.LENGTH_SHORT).show()
-                dialog.dismiss()
-                refreshUi()
-            }
-        }
-
         btnCancel.setOnClickListener { dialog.dismiss() }
 
         btnSave.setOnClickListener {
             val name = etName.text.toString().trim()
-            val url = etUrl.text.toString().trim()
-            val logoUrl = etLogoUrl.text.toString().trim()
-            val cat = etCategory.text.toString().trim().ifBlank { "Umum" }
+            val cat = etCategory.text.toString().trim().ifBlank { "TV Nasional" }
 
             if (name.isEmpty()) {
                 Toast.makeText(this, "Nama saluran wajib diisi", Toast.LENGTH_SHORT).show()
                 etName.requestFocus()
-                return@setOnClickListener
-            }
-            if (url.isEmpty()) {
-                Toast.makeText(this, "URL stream wajib diisi", Toast.LENGTH_SHORT).show()
-                etUrl.requestFocus()
                 return@setOnClickListener
             }
 
@@ -290,15 +272,10 @@ class MainActivity : AppCompatActivity() {
                 repo.updateChannel(
                     existing.copy(
                         name = name,
-                        streamUrl = url,
-                        category = cat,
-                        logoUrl = logoUrl
+                        category = cat
                     )
                 )
                 Toast.makeText(this, "Saluran diperbarui", Toast.LENGTH_SHORT).show()
-            } else {
-                repo.addChannel(name = name, streamUrl = url, category = cat, logoUrl = logoUrl)
-                Toast.makeText(this, "Saluran ditambahkan", Toast.LENGTH_SHORT).show()
             }
             dialog.dismiss()
             refreshUi()

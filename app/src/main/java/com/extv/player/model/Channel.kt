@@ -10,5 +10,8 @@ data class Channel(
     val streamUrl: String,
     val category: String = "Umum",
     val logoUrl: String = "",
-    val isFavorite: Boolean = false
+    val isFavorite: Boolean = false,
+    val clearKey: String = "",
+    val referer: String = "",
+    val userAgent: String = ""
 )

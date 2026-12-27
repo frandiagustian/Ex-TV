@@ -35,7 +35,10 @@ class ChannelRepository(private val context: Context) {
                         streamUrl = obj.optString("streamUrl", ""),
                         category = obj.optString("category", "Umum").ifBlank { "Umum" },
                         logoUrl = obj.optString("logoUrl", ""),
-                        isFavorite = obj.optBoolean("isFavorite", false)
+                        isFavorite = obj.optBoolean("isFavorite", false),
+                        clearKey = obj.optString("clearKey", ""),
+                        referer = obj.optString("referer", ""),
+                        userAgent = obj.optString("userAgent", "")
                     )
                 )
             }
@@ -60,6 +63,9 @@ class ChannelRepository(private val context: Context) {
                 put("category", ch.category)
                 put("logoUrl", ch.logoUrl)
                 put("isFavorite", ch.isFavorite)
+                put("clearKey", ch.clearKey)
+                put("referer", ch.referer)
+                put("userAgent", ch.userAgent)
             }
             arr.put(obj)
         }
