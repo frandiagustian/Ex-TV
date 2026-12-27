@@ -54,12 +54,22 @@ class MainActivity : AppCompatActivity() {
         bindViews()
         setupRecyclerViews()
         setupButtons()
+        if (repo.getAll().isEmpty()) {
+            try {
+                assets.open("channels.m3u").use { stream ->
+                    val initial = M3uParser.parseStream(stream)
+                    if (initial.isNotEmpty()) repo.importChannels(initial, replaceAll = true)
+                }
+            } catch (_: Exception) {
+            }
+        }
         refreshUi()
 
         val savedUpdateUrl = repo.getUpdateUrl()
         if (savedUpdateUrl.isNotEmpty() || AppUpdater.DEFAULT_UPDATE_URL.isNotEmpty()) {
             AppUpdater.checkForUpdate(this, savedUpdateUrl, silentIfUpToDate = true)
         }
+        syncRemotePlaylist()
     }
 
     override fun onResume() {
@@ -129,7 +139,7 @@ class MainActivity : AppCompatActivity() {
         val all = repo.getAll()
         tvChannelCount.text = "${all.size} Saluran"
 
-        val categories = mutableListOf("Semua", "★ Favorit", "Indonesia", "Luar Negeri")
+        val categories = mutableListOf("Semua", "★ Favorit", "TV Nasional", "TV Daerah", "Luar Negeri")
         all.map { it.category }.distinct().sorted().forEach { cat ->
             if (categories.none { it.equals(cat, ignoreCase = true) }) {
                 categories.add(cat)
@@ -158,6 +168,29 @@ class MainActivity : AppCompatActivity() {
         val isEmpty = filtered.isEmpty()
         emptyState.visibility = if (isEmpty) View.VISIBLE else View.GONE
         rvChannels.visibility = if (isEmpty) View.GONE else View.VISIBLE
+    }
+
+    private fun syncRemotePlaylist() {
+        val playlistUrl = "https://raw.githubusercontent.com/frandiagustian/Ex-TV/main/channels.m3u"
+        Thread {
+            try {
+                val remoteChannels = M3uParser.parseFromUrl(playlistUrl)
+                if (remoteChannels.isNotEmpty()) {
+                    val favUrls = repo.getAll().filter { it.isFavorite }.map { it.streamUrl.trim() }.toHashSet()
+                    val merged = remoteChannels.map { ch ->
+                        if (favUrls.contains(ch.streamUrl.trim())) ch.copy(isFavorite = true) else ch
+                    }
+                    repo.importChannels(merged, replaceAll = true)
+                    runOnUiThread {
+                        if (!isFinishing && !isDestroyed) {
+                            refreshUi()
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+                // Keep existing local channels if offline or remote playlist not yet published
+            }
+        }.start()
     }
 
     private fun openPlayer(channel: Channel) {
