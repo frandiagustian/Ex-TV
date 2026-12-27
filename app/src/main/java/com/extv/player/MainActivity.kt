@@ -140,7 +140,16 @@ class MainActivity : AppCompatActivity() {
         val all = repo.getAll()
         tvChannelCount.text = "${all.size} Saluran"
 
-        val categories = mutableListOf("Semua", "★ Favorit", "TV Nasional", "TV Daerah", "Luar Negeri")
+        val categories = mutableListOf(
+            "Semua",
+            "★ Favorit",
+            "TV Nasional",
+            "TV Daerah",
+            "Sports",
+            "Movies",
+            "Religi",
+            "Luar Negeri"
+        )
         all.map { it.category }.distinct().sorted().forEach { cat ->
             if (categories.none { it.equals(cat, ignoreCase = true) }) {
                 categories.add(cat)
