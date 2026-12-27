@@ -116,7 +116,7 @@ class PlayerActivity : AppCompatActivity() {
     @OptIn(UnstableApi::class)
     private fun initPlayer() {
         val httpFactory = DefaultHttpDataSource.Factory()
-            .setUserAgent("Ex-TV/1.0 (Android TV)")
+            .setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(15000)
             .setReadTimeoutMs(15000)
