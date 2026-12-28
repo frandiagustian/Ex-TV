@@ -301,7 +301,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun syncNasPlaylist() {
-        val nasUrl = "https://extv.kantai.web.id/channels.m3u?t=${System.currentTimeMillis()}"
+        val nasUrl = "https://extv.kantai.web.id/playlist.php?t=${System.currentTimeMillis()}"
         Thread {
             try {
                 val remoteChannels = M3uParser.parseFromUrl(nasUrl)
