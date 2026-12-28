@@ -21,7 +21,10 @@ object M3uParser {
         val conn = (url.openConnection() as HttpURLConnection).apply {
             connectTimeout = 15000
             readTimeout = 20000
-            setRequestProperty("User-Agent", "Ex-TV/1.0")
+            setRequestProperty("User-Agent", "ExTV-Player/1.0.8 (AndroidTV)")
+            if (url.host.equals("extv.kantai.web.id", ignoreCase = true)) {
+                setRequestProperty("X-ExTV-Key", "extv-kantai-2026")
+            }
             instanceFollowRedirects = true
         }
         try {
