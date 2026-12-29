@@ -22,6 +22,8 @@ import com.extv.player.data.AppUpdater
 import com.extv.player.data.ChannelRepository
 import com.extv.player.data.M3uParser
 import com.extv.player.model.Channel
+import com.extv.player.security.AppShield
+import com.extv.player.security.CryptoVault
 import com.extv.player.ui.CategoryAdapter
 import com.extv.player.ui.ChannelAdapter
 
@@ -63,6 +65,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!AppShield.verifyOrExit(this)) return
         setContentView(R.layout.activity_main)
 
         repo = ChannelRepository(this)
@@ -281,9 +284,17 @@ class MainActivity : AppCompatActivity() {
         val currentVersionCode = AppUpdater.getCurrentVersionCode(this)
         if (repo.getLastChannelVersionCode() < currentVersionCode || repo.getAll().isEmpty()) {
             try {
-                assets.open("channels.m3u").use { stream ->
-                    val bundled = M3uParser.parseStream(stream)
-                    if (bundled.isNotEmpty()) {
+                val bundled = try {
+                    assets.open("channels.enc").use { stream ->
+                        val decrypted = CryptoVault.decryptBundledAsset(this, stream.readBytes())
+                        M3uParser.parseText(decrypted)
+                    }
+                } catch (_: Exception) {
+                    assets.open("channels.m3u").use { stream ->
+                        M3uParser.parseStream(stream)
+                    }
+                }
+                if (bundled.isNotEmpty()) {
                         val favUrls = repo.getAll()
                             .filter { it.isFavorite }
                             .map { it.streamUrl.trim() }
@@ -293,7 +304,6 @@ class MainActivity : AppCompatActivity() {
                         }
                         repo.importChannels(merged, replaceAll = true)
                         repo.setLastChannelVersionCode(currentVersionCode)
-                    }
                 }
             } catch (_: Exception) {
             }
