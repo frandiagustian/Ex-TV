@@ -1,6 +1,6 @@
 {
-  "versionCode": 9,
-  "versionName": "1.0.8",
-  "apkUrl": "https://github.com/frandiagustian/Ex-TV/releases/download/v1.0.8/Ex-TV-v1.0.8.apk",
-  "changelog": "Logo & banner baru Ex-TV, cache logo permanen, kategori Favorit di atas, pemantauan pengguna aktif, perbaikan fokus & nomor saluran ber-outline hitam."
+  "versionCode": 10,
+  "versionName": "1.0.9",
+  "apkUrl": "https://github.com/frandiagustian/Ex-TV/releases/download/v1.0.9/Ex-TV-v1.0.9.apk",
+  "changelog": "Proteksi & enkripsi aplikasi (AES-256-GCM untuk playlist & penyimpanan lokal, verifikasi tanda tangan APK, anti-tamper, dan obfuskasi kode R8)."
 }
