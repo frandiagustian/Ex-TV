@@ -37,6 +37,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.extv.player.data.ChannelRepository
 import com.extv.player.model.Channel
+import com.extv.player.security.AppShield
 import com.extv.player.ui.QuickChannelAdapter
 
 class PlayerActivity : AppCompatActivity() {
@@ -83,6 +84,7 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!AppShield.verifyOrExit(this)) return
         setContentView(R.layout.activity_player)
 
         repo = ChannelRepository(this)
