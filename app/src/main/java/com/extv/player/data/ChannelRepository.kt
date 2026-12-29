@@ -2,17 +2,21 @@ package com.extv.player.data
 
 import android.content.Context
 import com.extv.player.model.Channel
+import com.extv.player.security.CryptoVault
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.util.UUID
 
 /**
- * Local JSON-backed repository for Ex-TV channels and preferences.
+ * Encrypted local repository for Ex-TV channels and preferences.
  */
 class ChannelRepository(private val context: Context) {
 
-    private val file: File
+    private val encryptedFile: File
+        get() = File(context.filesDir, "channels.dat")
+
+    private val legacyFile: File
         get() = File(context.filesDir, "channels.json")
 
     private val prefs
@@ -20,9 +24,26 @@ class ChannelRepository(private val context: Context) {
 
     @Synchronized
     fun getAll(): List<Channel> {
-        if (!file.exists()) return emptyList()
+        val text = when {
+            encryptedFile.exists() -> try {
+                CryptoVault.decryptString(context, encryptedFile.readBytes())
+            } catch (_: Exception) {
+                ""
+            }
+            legacyFile.exists() -> try {
+                val plain = legacyFile.readText(Charsets.UTF_8)
+                if (plain.isNotBlank()) {
+                    encryptedFile.writeBytes(CryptoVault.encryptString(context, plain))
+                    legacyFile.delete()
+                }
+                plain
+            } catch (_: Exception) {
+                ""
+            }
+            else -> ""
+        }
+        if (text.isBlank()) return emptyList()
         return try {
-            val text = file.readText(Charsets.UTF_8)
             val arr = JSONArray(text)
             val list = ArrayList<Channel>(arr.length())
             for (i in 0 until arr.length()) {
@@ -69,7 +90,8 @@ class ChannelRepository(private val context: Context) {
             }
             arr.put(obj)
         }
-        file.writeText(arr.toString(2), Charsets.UTF_8)
+        encryptedFile.writeBytes(CryptoVault.encryptString(context, arr.toString()))
+        if (legacyFile.exists()) legacyFile.delete()
     }
 
     @Synchronized
